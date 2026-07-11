@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "plervive",
+    "slug": "plervive",
+    "version": "0.1.0",
+    "sdkVersion": "48.0.0",
+    "scheme": "plervive",
+    "platforms": ["ios", "android", "web"],
+    "android": {
+      "package": "com.anonymous.plervive"
+    }
+  }
+}
