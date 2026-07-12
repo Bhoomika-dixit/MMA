@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../lib/colors';
 import { deleteProfile, getProfile, updateProfile } from '../lib/api';
 
@@ -106,6 +107,37 @@ export function ProfileScreen({ user, onSignOut, onUpdateUser }) {
     };
   }, [user?.email]);
 
+  const handlePickAvatar = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission needed', 'Please allow photo access to update your DP.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.45,
+        base64: true,
+      });
+
+      if (result.canceled || !result.assets?.length) {
+        return;
+      }
+
+      const asset = result.assets[0];
+      const selectedAvatar = asset.base64
+        ? `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`
+        : asset.uri;
+
+      setAvatarUrl(selectedAvatar);
+    } catch (error) {
+      Alert.alert('Photo selection failed', error.message || 'Please try again.');
+    }
+  };
+
   const handleSave = async () => {
     const cleanName = name.trim();
     const cleanAvatarUrl = avatarUrl.trim();
@@ -164,26 +196,19 @@ export function ProfileScreen({ user, onSignOut, onUpdateUser }) {
       <Text style={styles.screenSubtitle}>Account configuration settings</Text>
 
       <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          {avatarUrl.trim() ? (
-            <Image source={{ uri: avatarUrl.trim() }} style={styles.avatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
-          )}
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.inputLabel}>Avatar/DP URL</Text>
-          <TextInput
-            value={avatarUrl}
-            onChangeText={setAvatarUrl}
-            placeholder="https://example.com/avatar.png"
-            placeholderTextColor={COLORS.text.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.profileInput}
-          />
-        </View>
+        <Pressable onPress={handlePickAvatar} style={styles.avatarPicker}>
+          <View style={styles.avatar}>
+            {avatarUrl.trim() ? (
+              <Image source={{ uri: avatarUrl.trim() }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+            )}
+          </View>
+          <View style={styles.avatarEditPill}>
+            <Text style={styles.avatarEditText}>Edit photo</Text>
+          </View>
+        </Pressable>
+        <Text style={styles.avatarHelp}>Choose from your device</Text>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.inputLabel}>Name</Text>
@@ -334,6 +359,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.surface.border,
     marginBottom: 16,
   },
+  avatarPicker: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   avatar: {
     width: 76,
     height: 76,
@@ -341,7 +370,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
     overflow: 'hidden',
   },
   avatarImage: {
@@ -352,6 +380,29 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: COLORS.text.primary,
+  },
+  avatarEditPill: {
+    minHeight: 28,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.brand.primary,
+    borderWidth: 2,
+    borderColor: COLORS.background.elevatedCard,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: -12,
+  },
+  avatarEditText: {
+    color: COLORS.text.primary,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  avatarHelp: {
+    color: COLORS.text.secondary,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: -10,
+    marginBottom: 16,
   },
   fieldGroup: {
     width: '100%',

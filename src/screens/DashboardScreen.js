@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
   Platform,
+  Image,
 } from 'react-native';
 import { COLORS } from '../../lib/colors';
 import PieChart from '../components/PieChart';
@@ -70,9 +71,13 @@ export default function DashboardScreen({ user, onSignOut, onUpdateUser }) {
           activeOpacity={0.7}
           style={styles.avatarCircle}
         >
-          <Text style={styles.avatarText}>
-            {userName.charAt(0).toUpperCase()}
-          </Text>
+          {user?.avatar_url ? (
+            <Image source={{ uri: user.avatar_url }} style={styles.headerAvatarImage} />
+          ) : (
+            <Text style={styles.avatarText}>
+              {userName.charAt(0).toUpperCase()}
+            </Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -208,6 +213,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+  },
+  headerAvatarImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     color: COLORS.text.primary,
