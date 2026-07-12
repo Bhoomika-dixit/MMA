@@ -6,7 +6,7 @@ import DashboardScreen from './src/screens/DashboardScreen';
 
 export default function App() {
   const [screen, setScreen] = useState('AUTH'); // 'AUTH' or 'DASHBOARD'
-  const [user, setUser] = useState(null); // { firstName, email }
+  const [user, setUser] = useState(null); // { firstName, email, avatar_url }
 
   const handleAuthSuccess = (userData) => {
     setUser(userData);
@@ -18,6 +18,13 @@ export default function App() {
     setScreen('AUTH');
   };
 
+  const handleUpdateUser = (updates) => {
+    setUser((currentUser) => ({
+      ...(currentUser || {}),
+      ...updates,
+    }));
+  };
+
   return (
     <View style={styles.rootWrapper}>
       <SafeAreaView style={styles.safeContainer}>
@@ -25,7 +32,11 @@ export default function App() {
         {screen === 'AUTH' ? (
           <AuthScreen onAuthSuccess={handleAuthSuccess} />
         ) : (
-          <DashboardScreen user={user} onSignOut={handleSignOut} />
+          <DashboardScreen
+            user={user}
+            onSignOut={handleSignOut}
+            onUpdateUser={handleUpdateUser}
+          />
         )}
       </SafeAreaView>
     </View>

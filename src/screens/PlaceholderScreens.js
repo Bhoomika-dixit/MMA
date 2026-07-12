@@ -1,6 +1,16 @@
-import React from 'react';
-import { StyleSheet, Text, View, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { COLORS } from '../../lib/colors';
+import { deleteProfile, getProfile, updateProfile } from '../lib/api';
 
 // Dashboard Screen Placeholder (formerly HomeScreen)
 export function DashboardPlaceholderScreen({ user }) {
@@ -59,9 +69,94 @@ export function TransactionScreen() {
 }
 
 // Profile Screen Placeholder
-export function ProfileScreen({ user, onSignOut }) {
+export function ProfileScreen({ user, onSignOut, onUpdateUser }) {
   const userName = user?.firstName || 'User';
   const userEmail = user?.email || 'user@example.com';
+  const [name, setName] = useState(userName);
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadProfile() {
+      if (!user?.email) {
+        return;
+      }
+      try {
+        const response = await getProfile(user);
+        if (!isMounted || !response.user) {
+          return;
+        }
+        const profile = response.user;
+        setName(profile.full_name || profile.firstName || userName);
+        setAvatarUrl(profile.avatar_url || '');
+        onUpdateUser?.({
+          firstName: profile.full_name || profile.firstName || userName,
+          avatar_url: profile.avatar_url || '',
+        });
+      } catch (error) {
+        console.warn('Unable to load profile', error);
+      }
+    }
+
+    loadProfile();
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.email]);
+
+  const handleSave = async () => {
+    const cleanName = name.trim();
+    const cleanAvatarUrl = avatarUrl.trim();
+    if (!cleanName) {
+      Alert.alert('Name required', 'Please enter your name.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const response = await updateProfile(user, {
+        full_name: cleanName,
+        avatar_url: cleanAvatarUrl,
+      });
+      const profile = response.user || {};
+      onUpdateUser?.({
+        firstName: profile.full_name || cleanName,
+        avatar_url: profile.avatar_url || cleanAvatarUrl,
+      });
+      Alert.alert('Profile updated', 'Your changes have been saved.');
+    } catch (error) {
+      Alert.alert('Profile update failed', error.message || 'Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete account?',
+      'This will remove your account from the app.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setSaving(true);
+              await deleteProfile(user);
+              onSignOut?.();
+            } catch (error) {
+              Alert.alert('Delete failed', error.message || 'Please try again.');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   return (
     <View style={styles.screenContainer}>
@@ -70,21 +165,60 @@ export function ProfileScreen({ user, onSignOut }) {
 
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{userName.charAt(0).toUpperCase()}</Text>
+          {avatarUrl.trim() ? (
+            <Image source={{ uri: avatarUrl.trim() }} style={styles.avatarImage} />
+          ) : (
+            <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+          )}
         </View>
-        <Text style={styles.profileName}>{userName}</Text>
-        <Text style={styles.profileEmail}>{userEmail}</Text>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.inputLabel}>Avatar/DP URL</Text>
+          <TextInput
+            value={avatarUrl}
+            onChangeText={setAvatarUrl}
+            placeholder="https://example.com/avatar.png"
+            placeholderTextColor={COLORS.text.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.profileInput}
+          />
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.inputLabel}>Name</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Your name"
+            placeholderTextColor={COLORS.text.muted}
+            style={styles.profileInput}
+          />
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Text style={styles.inputLabel}>Email</Text>
+          <View style={[styles.profileInput, styles.disabledInput]}>
+            <Text style={styles.disabledInputText}>{userEmail}</Text>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={handleSave}
+          disabled={saving}
+          style={[styles.primaryAction, saving && styles.disabledAction]}
+        >
+          <Text style={styles.primaryActionText}>{saving ? 'Saving...' : 'Save Changes'}</Text>
+        </Pressable>
       </View>
 
-      <View style={styles.settingsGroup}>
-        <View style={styles.settingsItem}>
-          <Text style={styles.settingsLabel}>Currency</Text>
-          <Text style={styles.settingsValue}>USD ($)</Text>
-        </View>
-        <View style={styles.settingsItem}>
-          <Text style={styles.settingsLabel}>Security</Text>
-          <Text style={styles.settingsValue}>2FA Enabled</Text>
-        </View>
+      <View style={styles.profileActions}>
+        <Pressable onPress={onSignOut} style={styles.secondaryAction}>
+          <Text style={styles.secondaryActionText}>Logout</Text>
+        </Pressable>
+        <Pressable onPress={handleDelete} disabled={saving} style={styles.dangerAction}>
+          <Text style={styles.dangerActionText}>Delete Acc</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -201,50 +335,100 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     backgroundColor: COLORS.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 16,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
     color: COLORS.text.primary,
   },
-  profileName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.text.primary,
+  fieldGroup: {
+    width: '100%',
+    marginBottom: 12,
   },
-  profileEmail: {
+  inputLabel: {
     fontSize: 12,
+    fontWeight: '700',
     color: COLORS.text.secondary,
-    marginTop: 2,
+    marginBottom: 6,
   },
-  settingsGroup: {
-    backgroundColor: COLORS.background.elevatedCard,
+  profileInput: {
+    width: '100%',
+    minHeight: 46,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.surface.border,
-  },
-  settingsItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.surface.divider,
-  },
-  settingsLabel: {
+    backgroundColor: COLORS.background.card,
+    color: COLORS.text.primary,
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.text.secondary,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
   },
-  settingsValue: {
+  disabledInput: {
+    opacity: 0.72,
+  },
+  disabledInputText: {
+    color: COLORS.text.secondary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
+  },
+  primaryAction: {
+    width: '100%',
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: COLORS.brand.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  disabledAction: {
+    opacity: 0.65,
+  },
+  primaryActionText: {
     color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  profileActions: {
+    gap: 10,
+  },
+  secondaryAction: {
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: COLORS.background.elevatedCard,
+    borderWidth: 1,
+    borderColor: COLORS.surface.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  secondaryActionText: {
+    color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  dangerAction: {
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.financial.expense,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dangerActionText: {
+    color: COLORS.financial.expense,
+    fontSize: 14,
+    fontWeight: '800',
   },
 });
