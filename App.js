@@ -3,19 +3,41 @@ import { StyleSheet, SafeAreaView, StatusBar, Platform, View } from 'react-nativ
 import { COLORS } from './lib/colors';
 import AuthScreen from './src/screens/AuthScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
+import { getProfile } from './src/lib/api';
 
 export default function App() {
   const [screen, setScreen] = useState('AUTH'); // 'AUTH' or 'DASHBOARD'
-  const [user, setUser] = useState(null); // { firstName, email }
+  const [user, setUser] = useState(null); // { firstName, email, avatar_url }
 
-  const handleAuthSuccess = (userData) => {
+  const handleAuthSuccess = async (userData) => {
     setUser(userData);
     setScreen('DASHBOARD');
+
+    try {
+      const response = await getProfile(userData);
+      const profile = response.user;
+      if (profile) {
+        setUser({
+          ...userData,
+          firstName: profile.full_name || userData.firstName,
+          avatar_url: profile.avatar_url || '',
+        });
+      }
+    } catch (error) {
+      console.warn('Unable to load saved profile', error);
+    }
   };
 
   const handleSignOut = () => {
     setUser(null);
     setScreen('AUTH');
+  };
+
+  const handleUpdateUser = (updates) => {
+    setUser((currentUser) => ({
+      ...(currentUser || {}),
+      ...updates,
+    }));
   };
 
   return (
@@ -25,7 +47,11 @@ export default function App() {
         {screen === 'AUTH' ? (
           <AuthScreen onAuthSuccess={handleAuthSuccess} />
         ) : (
-          <DashboardScreen user={user} onSignOut={handleSignOut} />
+          <DashboardScreen
+            user={user}
+            onSignOut={handleSignOut}
+            onUpdateUser={handleUpdateUser}
+          />
         )}
       </SafeAreaView>
     </View>
