@@ -1,12 +1,13 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS } from '../../lib/colors';
+import { useTheme } from '../../lib/theme';
 
 export default function BackgroundOrbs() {
+  const { COLORS } = useTheme();
   return (
     <>
-      <View style={[styles.glowOrb, styles.orbOne]} />
-      <View style={[styles.glowOrb, styles.orbTwo]} />
+      <View style={[styles.glowOrb, styles.orbOne, { backgroundColor: COLORS.brand.primary }]} />
+      <View style={[styles.glowOrb, styles.orbTwo, { backgroundColor: COLORS.financial.income }]} />
     </>
   );
 }
@@ -22,11 +23,9 @@ const styles = StyleSheet.create({
   orbOne: {
     top: -50,
     left: -50,
-    backgroundColor: COLORS.brand.primary,
   },
   orbTwo: {
     bottom: -50,
     right: -50,
-    backgroundColor: COLORS.financial.income,
   },
 });

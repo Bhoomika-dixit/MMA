@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity } from 'react-native';
-import { COLORS } from '../../lib/colors';
+import { useTheme } from '../../lib/theme';
 
 export default function CustomInput({
   label,
@@ -16,11 +16,12 @@ export default function CustomInput({
   style,
   ...props
 }) {
+  const { COLORS } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
 
   return (
     <View style={[styles.wrapper, wrapperStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: COLORS.text.secondary }]}>{label}</Text>}
       
       <View style={styles.container}>
         <TextInput
@@ -33,9 +34,14 @@ export default function CustomInput({
           onBlur={() => setIsFocused(false)}
           style={[
             styles.input,
-            isFocused && styles.focusedInput,
+            {
+              backgroundColor: COLORS.surface.input,
+              borderColor: COLORS.surface.inputBorder,
+              color: COLORS.text.primary,
+            },
+            isFocused && { borderColor: COLORS.brand.primary },
             secureTextEntry && showPasswordToggle && styles.inputWithToggle,
-            !!errorText && styles.errorInput,
+            !!errorText && { borderColor: COLORS.status.error },
             style,
           ]}
           {...props}
@@ -52,7 +58,7 @@ export default function CustomInput({
         )}
       </View>
       
-      {!!errorText && <Text style={styles.errorText}>{errorText}</Text>}
+      {!!errorText && <Text style={[styles.errorText, { color: COLORS.status.error }]}>{errorText}</Text>}
     </View>
   );
 }
@@ -65,7 +71,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.text.secondary,
     marginBottom: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -78,23 +83,14 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: COLORS.surface.input,
     borderWidth: 1,
-    borderColor: COLORS.surface.inputBorder,
     borderRadius: 12,
     height: 48,
     paddingHorizontal: 16,
-    color: COLORS.text.primary,
     fontSize: 14,
   },
   inputWithToggle: {
     paddingRight: 48,
-  },
-  focusedInput: {
-    borderColor: COLORS.brand.primary,
-  },
-  errorInput: {
-    borderColor: COLORS.status.error,
   },
   eyeButton: {
     position: 'absolute',
@@ -107,7 +103,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   errorText: {
-    color: COLORS.status.error,
     fontSize: 11,
     fontWeight: '600',
     marginTop: 6,

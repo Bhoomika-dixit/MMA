@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { COLORS } from '../../lib/colors';
+import { useTheme } from '../../lib/theme';
 import { createCategory, createTransaction, getCategories } from '../lib/api';
 import CustomButton from './CustomButton';
 import CustomInput from './CustomInput';
@@ -26,6 +26,7 @@ function todayInputValue() {
 }
 
 export default function AddTransactionModal({ visible, user, onClose, onSaved }) {
+  const { COLORS } = useTheme();
   const [type, setType] = useState('spend');
   const [date, setDate] = useState(todayInputValue());
   const [toFrom, setToFrom] = useState('');
@@ -152,23 +153,32 @@ export default function AddTransactionModal({ visible, user, onClose, onSaved })
   const sheet = (
     <View style={styles.overlay}>
       <TouchableOpacity activeOpacity={1} onPress={handleClose} style={styles.backdrop} />
-      <View style={styles.panel}>
+      <View style={[styles.panel, { backgroundColor: COLORS.background.modal, borderColor: COLORS.surface.border }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Add transaction</Text>
+          <Text style={[styles.title, { color: COLORS.text.primary }]}>Add transaction</Text>
           <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
-            <Text style={styles.closeText}>x</Text>
+            <Text style={[styles.closeText, { color: COLORS.text.secondary }]}>x</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.segment}>
+          <View style={[styles.segment, { backgroundColor: COLORS.surface.input, borderColor: COLORS.surface.border }]}>
             {transactionTypes.map((item) => (
               <TouchableOpacity
                 key={item.value}
                 onPress={() => setType(item.value)}
-                style={[styles.segmentButton, type === item.value && styles.activeSegmentButton]}
+                style={[
+                  styles.segmentButton,
+                  type === item.value && { backgroundColor: COLORS.brand.primary },
+                ]}
               >
-                <Text style={[styles.segmentText, type === item.value && styles.activeSegmentText]}>
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: COLORS.text.secondary },
+                    type === item.value && { color: '#FFFFFF' },
+                  ]}
+                >
                   {item.label}
                 </Text>
               </TouchableOpacity>
@@ -196,7 +206,7 @@ export default function AddTransactionModal({ visible, user, onClose, onSaved })
             keyboardType="decimal-pad"
           />
 
-          <Text style={styles.fieldLabel}>Category</Text>
+          <Text style={[styles.fieldLabel, { color: COLORS.text.secondary }]}>Category</Text>
           {loadingCategories ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator color={COLORS.brand.primary} />
@@ -212,13 +222,20 @@ export default function AddTransactionModal({ visible, user, onClose, onSaved })
                   }}
                   style={[
                     styles.categoryChip,
-                    category.category_id === categoryId && !addingCategory && styles.activeCategoryChip,
+                    { borderColor: COLORS.surface.inputBorder, backgroundColor: COLORS.surface.input },
+                    category.category_id === categoryId && !addingCategory && {
+                      backgroundColor: COLORS.surface.selected,
+                      borderColor: COLORS.brand.primary,
+                    },
                   ]}
                 >
                   <Text
                     style={[
                       styles.categoryChipText,
-                      category.category_id === categoryId && !addingCategory && styles.activeCategoryChipText,
+                      { color: COLORS.text.secondary },
+                      category.category_id === categoryId && !addingCategory && {
+                        color: COLORS.text.primary,
+                      },
                     ]}
                   >
                     {category.category_name}
@@ -230,9 +247,22 @@ export default function AddTransactionModal({ visible, user, onClose, onSaved })
                   setAddingCategory(true);
                   setCategoryId(null);
                 }}
-                style={[styles.categoryChip, addingCategory && styles.activeCategoryChip]}
+                style={[
+                  styles.categoryChip,
+                  { borderColor: COLORS.surface.inputBorder, backgroundColor: COLORS.surface.input },
+                  addingCategory && {
+                    backgroundColor: COLORS.surface.selected,
+                    borderColor: COLORS.brand.primary,
+                  },
+                ]}
               >
-                <Text style={[styles.categoryChipText, addingCategory && styles.activeCategoryChipText]}>
+                <Text
+                  style={[
+                    styles.categoryChipText,
+                    { color: COLORS.text.secondary },
+                    addingCategory && { color: COLORS.text.primary },
+                  ]}
+                >
                   + Add
                 </Text>
               </TouchableOpacity>
@@ -251,9 +281,12 @@ export default function AddTransactionModal({ visible, user, onClose, onSaved })
               <TouchableOpacity
                 onPress={handleSaveCategory}
                 disabled={saving}
-                style={styles.saveCategoryButton}
+                style={[
+                  styles.saveCategoryButton,
+                  { backgroundColor: COLORS.surface.selected, borderColor: COLORS.brand.primary },
+                ]}
               >
-                <Text style={styles.saveCategoryText}>Save</Text>
+                <Text style={[styles.saveCategoryText, { color: COLORS.text.primary }]}>Save</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -305,11 +338,9 @@ const styles = StyleSheet.create({
   },
   panel: {
     maxHeight: '88%',
-    backgroundColor: COLORS.background.modal,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderWidth: 1,
-    borderColor: COLORS.surface.border,
     padding: 18,
   },
   header: {
@@ -319,7 +350,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    color: COLORS.text.primary,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -330,16 +360,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeText: {
-    color: COLORS.text.secondary,
     fontSize: 20,
     fontWeight: '700',
   },
   segment: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface.input,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.surface.border,
     padding: 3,
     marginBottom: 18,
   },
@@ -350,21 +377,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activeSegmentButton: {
-    backgroundColor: COLORS.brand.primary,
-  },
   segmentText: {
-    color: COLORS.text.secondary,
     fontSize: 12,
     fontWeight: '700',
-  },
-  activeSegmentText: {
-    color: COLORS.text.primary,
   },
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.text.secondary,
     marginBottom: 8,
     textTransform: 'uppercase',
   },
@@ -381,25 +400,15 @@ const styles = StyleSheet.create({
   },
   categoryChip: {
     borderWidth: 1,
-    borderColor: COLORS.surface.inputBorder,
-    backgroundColor: COLORS.surface.input,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginRight: 8,
     marginBottom: 8,
   },
-  activeCategoryChip: {
-    backgroundColor: COLORS.surface.selected,
-    borderColor: COLORS.brand.primary,
-  },
   categoryChipText: {
-    color: COLORS.text.secondary,
     fontSize: 12,
     fontWeight: '700',
-  },
-  activeCategoryChipText: {
-    color: COLORS.text.primary,
   },
   addCategoryRow: {
     marginBottom: 4,
@@ -410,15 +419,12 @@ const styles = StyleSheet.create({
   saveCategoryButton: {
     height: 40,
     borderRadius: 10,
-    backgroundColor: COLORS.surface.selected,
     borderWidth: 1,
-    borderColor: COLORS.brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
   },
   saveCategoryText: {
-    color: COLORS.text.primary,
     fontWeight: '800',
   },
   noteInput: {

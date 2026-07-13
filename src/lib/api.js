@@ -97,3 +97,7 @@ export function deleteProfile(user) {
     }),
   });
 }
+
+export function checkEmail(email) {
+  return request(`/api/check-email?email=${encodeURIComponent(email)}`);
+}
