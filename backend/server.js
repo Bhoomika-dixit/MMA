@@ -114,9 +114,24 @@ async function ensureUser({ email, firstName, fullName }) {
     throw new Error('email is required');
   }
 
+  // Check if account is deleted
+  const { data: deletedUser, error: checkError } = await supabase
+    .from('users')
+    .select('user_id')
+    .eq('email', cleanEmail)
+    .eq('is_deleted', true)
+    .maybeSingle();
+
+  if (checkError) {
+    throw checkError;
+  }
+  if (deletedUser) {
+    throw new Error('This account has been deleted.');
+  }
+
   const { data: existing, error: findError } = await supabase
     .from('users')
-    .select('user_id, email, username, full_name, avatar_url')
+    .select('user_id, auth_user_id, email, username, full_name, avatar_url, theme_preference')
     .eq('email', cleanEmail)
     .eq('is_deleted', false)
     .maybeSingle();
@@ -137,7 +152,7 @@ async function ensureUser({ email, firstName, fullName }) {
       full_name: displayName,
       is_active: true,
     })
-    .select('user_id, email, username, full_name, avatar_url')
+    .select('user_id, auth_user_id, email, username, full_name, avatar_url, theme_preference')
     .single();
 
   if (createError) {
@@ -364,6 +379,7 @@ function mapUser(user) {
     full_name: fullName,
     firstName: fullName,
     avatar_url: user.avatar_url || '',
+    theme_preference: user.theme_preference || 'dark',
   };
 }
 
@@ -380,20 +396,27 @@ async function updateProfile(body) {
   const user = await ensureUser(body);
   const fullName = String(body.full_name || body.firstName || '').trim();
   const avatarUrl = String(body.avatar_url || '').trim();
+  const themePreference = String(body.theme_preference || '').trim();
 
   if (!fullName) {
     throw new Error('name is required');
   }
 
+  const updateFields = {
+    full_name: fullName,
+    avatar_url: avatarUrl || null,
+  };
+
+  if (themePreference) {
+    updateFields.theme_preference = themePreference;
+  }
+
   const { data, error } = await supabase
     .from('users')
-    .update({
-      full_name: fullName,
-      avatar_url: avatarUrl || null,
-    })
+    .update(updateFields)
     .eq('user_id', user.user_id)
     .eq('is_deleted', false)
-    .select('user_id, email, username, full_name, avatar_url')
+    .select('user_id, auth_user_id, email, username, full_name, avatar_url, theme_preference')
     .single();
 
   if (error) {
@@ -407,11 +430,20 @@ async function deleteProfile(body) {
   const user = await ensureUser(body);
   const { error } = await supabase
     .from('users')
-    .delete()
+    .update({ is_deleted: true, is_active: false })
     .eq('user_id', user.user_id);
 
   if (error) {
     throw error;
+  }
+
+  // Attempt to delete from Supabase Auth admin table to fully clean up
+  try {
+    if (user.auth_user_id) {
+      await supabase.auth.admin.deleteUser(user.auth_user_id);
+    }
+  } catch (e) {
+    console.warn('Unable to delete auth user from Supabase admin:', e.message);
   }
 
   return { ok: true };
@@ -428,6 +460,23 @@ async function handleRequest(req, res) {
   try {
     if (req.method === 'GET' && url.pathname === '/api/health') {
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/check-email') {
+      const email = url.searchParams.get('email');
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const { data, error } = await supabase
+        .from('users')
+        .select('is_deleted')
+        .eq('email', cleanEmail)
+        .maybeSingle();
+
+      if (error) throw error;
+      sendJson(res, 200, {
+        exists: !!data,
+        is_deleted: data ? data.is_deleted : false,
+      });
       return;
     }
 

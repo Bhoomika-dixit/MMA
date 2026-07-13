@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Text as SvgText } from 'react-native-svg';
-import { COLORS } from '../../lib/colors';
+import { useTheme } from '../../lib/theme';
 
 const layout = [
   { x: 95, y: 92 },
@@ -14,18 +14,18 @@ const layout = [
   { x: 286, y: 170 },
 ];
 
-const categoryColors = [
-  COLORS.category.food,
-  COLORS.category.shopping,
-  COLORS.category.transport,
-  COLORS.category.health,
-  COLORS.category.bills,
-  COLORS.category.investment,
-  COLORS.category.entertainment,
-  COLORS.category.other,
-];
+function getCategoryColor(name, index, COLORS) {
+  const categoryColors = [
+    COLORS.category.food,
+    COLORS.category.shopping,
+    COLORS.category.transport,
+    COLORS.category.health,
+    COLORS.category.bills,
+    COLORS.category.investment,
+    COLORS.category.entertainment,
+    COLORS.category.other,
+  ];
 
-function getCategoryColor(name, index) {
   const key = String(name || '').toLowerCase();
   if (key.includes('food')) return COLORS.category.food;
   if (key.includes('shop')) return COLORS.category.shopping;
@@ -49,7 +49,10 @@ function splitLabel(label) {
 }
 
 export default function CategoryBubbleChart({ data }) {
+  const { COLORS } = useTheme();
+
   const bubbles = useMemo(() => {
+    if (!data.length) return [];
     const maxAmount = Math.max(...data.map((item) => item.amount), 1);
     return data.slice(0, layout.length).map((item, index) => {
       const radius = 24 + Math.sqrt(item.amount / maxAmount) * 35;
@@ -57,16 +60,16 @@ export default function CategoryBubbleChart({ data }) {
         ...item,
         ...layout[index],
         radius,
-        color: getCategoryColor(item.category_name, index),
+        color: getCategoryColor(item.category_name, index, COLORS),
       };
     });
-  }, [data]);
+  }, [data, COLORS]);
 
   if (!data.length) {
     return (
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyTitle}>No category data yet</Text>
-        <Text style={styles.emptyText}>Add a transaction to build the chart.</Text>
+      <View style={[styles.emptyState, { borderColor: COLORS.surface.border, backgroundColor: COLORS.background.elevatedCard }]}>
+        <Text style={[styles.emptyTitle, { color: COLORS.text.primary }]}>No category data yet</Text>
+        <Text style={[styles.emptyText, { color: COLORS.text.secondary }]}>Add a transaction to build the chart.</Text>
       </View>
     );
   }
@@ -93,7 +96,7 @@ export default function CategoryBubbleChart({ data }) {
                   key={line}
                   x={bubble.x}
                   y={bubble.y - 8 + lineIndex * 15}
-                  fill={COLORS.text.primary}
+                  fill={COLORS.text.inverse}
                   fontSize={bubble.radius > 42 ? 12 : 10}
                   fontWeight="700"
                   textAnchor="middle"
@@ -104,7 +107,7 @@ export default function CategoryBubbleChart({ data }) {
               <SvgText
                 x={bubble.x}
                 y={bubble.y + 21}
-                fill={COLORS.text.primary}
+                fill={COLORS.text.inverse}
                 fontSize={bubble.radius > 42 ? 12 : 10}
                 fontWeight="800"
                 textAnchor="middle"
@@ -131,19 +134,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: COLORS.surface.border,
     borderRadius: 8,
-    backgroundColor: COLORS.background.elevatedCard,
     padding: 24,
   },
   emptyTitle: {
-    color: COLORS.text.primary,
     fontSize: 15,
     fontWeight: '800',
     marginBottom: 6,
   },
   emptyText: {
-    color: COLORS.text.secondary,
     fontSize: 12,
     textAlign: 'center',
   },

@@ -9,13 +9,15 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../../lib/colors';
+import { useTheme } from '../../lib/theme';
 import { supabase } from '../../lib/supabase';
 import BackgroundOrbs from '../components/BackgroundOrbs';
 import CustomButton from '../components/CustomButton';
 import CustomInput from '../components/CustomInput';
+import { checkEmail } from '../lib/api';
 
 export default function AuthScreen({ onAuthSuccess }) {
+  const { COLORS } = useTheme();
   const [isSignUp, setIsSignUp] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -74,6 +76,9 @@ export default function AuthScreen({ onAuthSuccess }) {
     if (!message) return {};
     const msg = message.toLowerCase();
 
+    if (msg.includes('deleted') || msg.includes('does not exist') || msg.includes('not found')) {
+      return { email: "User doesn't exist. Please sign up." };
+    }
     if (msg.includes('user already registered') || msg.includes('already exists')) {
       return { email: 'An account with this email already exists. Sign in instead.' };
     }
@@ -172,6 +177,15 @@ export default function AuthScreen({ onAuthSuccess }) {
 
     setLoading(true);
     try {
+      // Call backend helper to check existence/soft-deleted status (bypassing client RLS)
+      const status = await checkEmail(email.trim());
+
+      if (!status.exists || status.is_deleted) {
+        setErrors({ email: "User doesn't exist. Please sign up." });
+        setLoading(false);
+        return;
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: password.trim(),
@@ -239,14 +253,14 @@ export default function AuthScreen({ onAuthSuccess }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: COLORS.background.card, borderColor: COLORS.surface.border }]}>
             {/* Header */}
             <View style={styles.header}>
-              <Text style={styles.logoText}>PLERVIVE</Text>
-              <Text style={styles.titleText}>
+              <Text style={[styles.logoText, { color: COLORS.brand.primary }]}>PLERVIVE</Text>
+              <Text style={[styles.titleText, { color: COLORS.text.primary }]}>
                 {isSignUp ? 'create account' : 'welcome back'}
               </Text>
-              <Text style={styles.subtitleText}>
+              <Text style={[styles.subtitleText, { color: COLORS.text.secondary }]}>
                 {isSignUp
                   ? 'Sign up to get started on your financial journey.'
                   : 'Sign in to access your secure dashboard.'}
@@ -262,30 +276,28 @@ export default function AuthScreen({ onAuthSuccess }) {
 
             {/* Sign Up: First & Last Name */}
             {isSignUp && (
-              <View style={styles.rowContainer}>
+              <>
                 <CustomInput
                   label="First Name"
                   value={firstName}
                   onChangeText={(v) => { setFirstName(v); setErrors(e => ({ ...e, firstName: '' })); }}
-                  placeholder="First"
+                  placeholder="First name"
                   autoCapitalize="words"
                   autoCorrect={false}
                   editable={!loading}
                   errorText={errors.firstName}
-                  wrapperStyle={{ flex: 1, marginRight: 8 }}
                 />
                 <CustomInput
                   label="Last Name"
                   value={lastName}
                   onChangeText={(v) => { setLastName(v); setErrors(e => ({ ...e, lastName: '' })); }}
-                  placeholder="Last"
+                  placeholder="Last name"
                   autoCapitalize="words"
                   autoCorrect={false}
                   editable={!loading}
                   errorText={errors.lastName}
-                  wrapperStyle={{ flex: 1, marginLeft: 8 }}
                 />
-              </View>
+              </>
             )}
 
             {/* Email */}
@@ -347,11 +359,11 @@ export default function AuthScreen({ onAuthSuccess }) {
 
             {/* Toggle Sign In / Sign Up */}
             <View style={styles.footerLinkContainer}>
-              <Text style={styles.footerText}>
+              <Text style={[styles.footerText, { color: COLORS.text.secondary }]}>
                 {isSignUp ? 'Already have an account? ' : 'No account? '}
               </Text>
               <TouchableOpacity onPress={toggleMode} activeOpacity={0.7} disabled={loading}>
-                <Text style={styles.footerLinkText}>
+                <Text style={[styles.footerLinkText, { color: COLORS.brand.primary }]}>
                   {isSignUp ? 'Sign In' : 'Sign Up'}
                 </Text>
               </TouchableOpacity>
@@ -381,10 +393,8 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   card: {
-    backgroundColor: COLORS.background.card,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: COLORS.surface.border,
     padding: 24,
     width: '100%',
     maxWidth: 350,
@@ -401,7 +411,6 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 24,
     fontWeight: '900',
-    color: COLORS.brand.primary,
     letterSpacing: 3,
     marginBottom: 12,
     textShadowColor: 'rgba(59, 130, 246, 0.3)',
@@ -411,14 +420,12 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.text.primary,
     textAlign: 'center',
     textTransform: 'lowercase',
     marginBottom: 8,
   },
   subtitleText: {
     fontSize: 13,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 18,
     paddingHorizontal: 16,
@@ -453,11 +460,9 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
-    color: COLORS.text.secondary,
   },
   footerLinkText: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.brand.primary,
   },
 });

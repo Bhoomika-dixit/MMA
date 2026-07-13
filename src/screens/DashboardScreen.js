@@ -5,27 +5,64 @@ import {
   View,
   TouchableOpacity,
   Platform,
-  Image,
+  ScrollView,
+  useWindowDimensions,
 } from 'react-native';
-import { COLORS } from '../../lib/colors';
+import Svg, { Path, Rect, Polyline, Circle } from 'react-native-svg';
+import { useTheme } from '../../lib/theme';
 import PieChart from '../components/PieChart';
 import { ProfileScreen } from './PlaceholderScreens';
 import DashboardDataScreen from './DashboardDataScreen';
 import TransactionsScreen from './TransactionsScreen';
 
-export default function DashboardScreen({ user, onSignOut, onUpdateUser }) {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [menuOpen, setMenuOpen] = useState(false);
+// ─── Minimalist SVG Tab Icons ──────────────────────────────────────────────────
+function TabIcon({ name, color }) {
+  switch (name) {
+    case 'home':
+      return (
+        <Svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <Polyline points="9 22 9 12 15 12 15 22" />
+        </Svg>
+      );
+    case 'dashboard':
+      return (
+        <Svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <Rect x="3" y="3" width="7" height="9" rx="1" />
+          <Rect x="14" y="3" width="7" height="5" rx="1" />
+          <Rect x="14" y="12" width="7" height="9" rx="1" />
+          <Rect x="3" y="16" width="7" height="5" rx="1" />
+        </Svg>
+      );
+    case 'transaction':
+      return (
+        <Svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <Polyline points="17 1 21 5 17 9" />
+          <Path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <Polyline points="7 23 3 19 7 15" />
+          <Path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </Svg>
+      );
+    case 'profile':
+      return (
+        <Svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <Circle cx="12" cy="7" r="4" />
+        </Svg>
+      );
+    default:
+      return null;
+  }
+}
 
+export default function DashboardScreen({ user, onSignOut, onUpdateUser }) {
+  const { COLORS } = useTheme();
+  const [activeTab, setActiveTab] = useState('home');
   const userName = user?.firstName || 'User';
 
-  // Helper to handle switching tabs and closing the menu
-  const handleTabSelect = (tab) => {
-    setActiveTab(tab);
-    setMenuOpen(false);
-  };
+  const { width } = useWindowDimensions();
+  const isMobileView = width < 600;
 
-  // Render the selected view content
   const renderContent = () => {
     switch (activeTab) {
       case 'dashboard':
@@ -43,141 +80,73 @@ export default function DashboardScreen({ user, onSignOut, onUpdateUser }) {
       case 'home':
       default:
         return (
-          <View style={styles.dashboardView}>
-            <Text style={styles.welcomeText}>Welcome, {userName},</Text>
-            <Text style={styles.congratsText}>congrats you have more money</Text>
-            
-            {/* Custom Pie Chart */}
-            <PieChart />
-          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <View style={styles.welcomeHeader}>
+              <Text style={[styles.welcomeText, { color: COLORS.text.primary }]}>
+                Welcome, {userName} 👋
+              </Text>
+              <Text style={[styles.congratsText, { color: COLORS.text.secondary }]}>
+                Congrats! You have more money today.
+              </Text>
+            </View>
+            <PieChart user={user} />
+          </ScrollView>
         );
     }
   };
 
   return (
-    <View style={styles.card}>
-      {/* Mock Status Bar to push header down past the curved corners on Web */}
-      {Platform.OS === 'web' && (
-        <View style={styles.statusBarMock}>
-          <Text style={styles.statusBarTime}>9:41</Text>
-          <Text style={styles.statusBarIcons}>📶 🛜 🔋</Text>
+    <View style={[styles.card, { backgroundColor: COLORS.background.primary }]}>
+      {/* Status Bar Mock — Only displayed on desktop browsers */}
+      {Platform.OS === 'web' && !isMobileView && (
+        <View style={[styles.statusBarMock, { backgroundColor: COLORS.background.primary }]}>
+          <Text style={[styles.statusBarTime, { color: COLORS.text.secondary }]}>9:41</Text>
+          <Text style={[styles.statusBarIcons, { color: COLORS.text.secondary }]}>📶 🛜 🔋</Text>
         </View>
       )}
 
-      {/* Header Bar - Fixed statically below the status bar */}
-      <View style={styles.headerBar}>
-        <TouchableOpacity 
-          onPress={() => setActiveTab('profile')}
-          activeOpacity={0.7}
-          style={styles.avatarCircle}
-        >
-          {user?.avatar_url ? (
-            <Image source={{ uri: user.avatar_url }} style={styles.headerAvatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>
-              {userName.charAt(0).toUpperCase()}
-            </Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => setMenuOpen(!menuOpen)}
-          activeOpacity={0.7}
-          style={styles.hamburgerButton}
-        >
-          <Text style={styles.hamburgerText}>☰</Text>
-        </TouchableOpacity>
+      {/* Header Bar */}
+      <View style={[styles.headerBar, { backgroundColor: COLORS.background.primary }]}>
+        <Text style={[styles.logoText, { color: COLORS.brand.primary }]}>PLERVIVE</Text>
       </View>
 
-      {/* Dynamic Main Body Content */}
+      {/* Body Content */}
       <View style={styles.bodyContent}>
         {renderContent()}
       </View>
 
-      {/* Sliding Overlay Navigation Drawer Menu */}
-      {menuOpen && (
-        <View style={styles.drawerOverlay}>
-          {/* Tap outside to close helper */}
-          <TouchableOpacity 
-            style={styles.overlayTapClose} 
-            onPress={() => setMenuOpen(false)} 
-            activeOpacity={1}
-          />
-          
-          <View style={styles.drawerMenu}>
-            <TouchableOpacity 
-              style={styles.closeDrawerButton}
-              onPress={() => setMenuOpen(false)}
+      {/* Footer Navigation Bar — Minimalist custom SVG icons */}
+      <View style={[styles.footerBar, { backgroundColor: COLORS.background.primary }]}>
+        {['home', 'dashboard', 'transaction', 'profile'].map((tab) => {
+          const active = activeTab === tab;
+          const color = active ? COLORS.brand.primary : COLORS.text.secondary;
+          return (
+            <TouchableOpacity
+              key={tab}
+              onPress={() => setActiveTab(tab)}
+              activeOpacity={0.75}
+              style={styles.footerTab}
             >
-              <Text style={styles.closeDrawerText}>✕</Text>
+              <TabIcon name={tab} color={color} />
+              {active && <View style={[styles.activeIndicator, { backgroundColor: COLORS.brand.primary }]} />}
             </TouchableOpacity>
-
-            <View style={styles.menuLinks}>
-              <TouchableOpacity 
-                onPress={() => handleTabSelect('home')}
-                style={[styles.menuItem, activeTab === 'home' && styles.activeMenuItem]}
-              >
-                <Text style={[styles.menuItemText, activeTab === 'home' && styles.activeMenuItemText]}>
-                  home
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                onPress={() => handleTabSelect('dashboard')}
-                style={[styles.menuItem, activeTab === 'dashboard' && styles.activeMenuItem]}
-              >
-                <Text style={[styles.menuItemText, activeTab === 'dashboard' && styles.activeMenuItemText]}>
-                  dashboard
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                onPress={() => handleTabSelect('transaction')}
-                style={[styles.menuItem, activeTab === 'transaction' && styles.activeMenuItem]}
-              >
-                <Text style={[styles.menuItemText, activeTab === 'transaction' && styles.activeMenuItemText]}>
-                  transaction
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                onPress={() => handleTabSelect('profile')}
-                style={[styles.menuItem, activeTab === 'profile' && styles.activeMenuItem]}
-              >
-                <Text style={[styles.menuItemText, activeTab === 'profile' && styles.activeMenuItemText]}>
-                  profile
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Sign out link inside the drawer */}
-            <TouchableOpacity 
-              onPress={onSignOut}
-              style={styles.signOutLink}
-            >
-              <Text style={styles.signOutLinkText}>Sign Out</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1, // Stretch to occupy the entire device viewport container
+    flex: 1,
     width: '100%',
     height: '100%',
-    backgroundColor: COLORS.background.primary,
     position: 'relative',
     overflow: 'hidden',
   },
-  
-  // Status Bar Mock
   statusBarMock: {
     height: 24,
-    backgroundColor: COLORS.background.secondary,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -185,133 +154,65 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   statusBarTime: {
-    color: COLORS.text.secondary,
     fontSize: 12,
     fontWeight: '700',
   },
   statusBarIcons: {
-    color: COLORS.text.secondary,
     fontSize: 11,
     letterSpacing: 2,
   },
-
-  // Header Bar
   headerBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     alignItems: 'center',
-    height: 56,
+    height: 48,
     paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.surface.divider,
-    backgroundColor: COLORS.background.secondary,
   },
-  avatarCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.brand.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
+  logoText: {
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: 2,
   },
-  headerAvatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarText: {
-    color: COLORS.text.primary,
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  hamburgerButton: {
-    padding: 4,
-  },
-  hamburgerText: {
-    color: COLORS.text.primary,
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
-
-  // Main Body
   bodyContent: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
-  dashboardView: {
-    flex: 1,
-    justifyContent: 'flex-start',
+  scrollContent: {
+    paddingBottom: 24,
+  },
+  welcomeHeader: {
+    marginBottom: 8,
+    marginTop: 8,
   },
   welcomeText: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
-    color: COLORS.text.primary,
+    letterSpacing: -0.4,
   },
   congratsText: {
     fontSize: 13,
-    color: COLORS.text.secondary,
     marginTop: 4,
+    fontWeight: '500',
   },
-
-  // Sliding Drawer Overlay
-  drawerOverlay: {
-    ...StyleSheet.absoluteFillObject,
+  footerBar: {
     flexDirection: 'row',
-    zIndex: 999,
-  },
-  overlayTapClose: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  drawerMenu: {
-    width: 180,
-    backgroundColor: COLORS.background.modal,
-    borderLeftWidth: 1,
-    borderLeftColor: COLORS.surface.border,
-    padding: 20,
-    justifyContent: 'space-between',
-  },
-  closeDrawerButton: {
-    alignSelf: 'flex-end',
-    padding: 4,
-  },
-  closeDrawerText: {
-    color: COLORS.text.secondary,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  menuLinks: {
-    marginTop: 20,
-    flex: 1,
-  },
-  menuItem: {
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    marginBottom: 6,
-  },
-  activeMenuItem: {
-    backgroundColor: COLORS.surface.selected,
-  },
-  menuItemText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text.secondary,
-    textTransform: 'lowercase',
-  },
-  activeMenuItemText: {
-    color: COLORS.text.primary,
-    fontWeight: '700',
-  },
-  signOutLink: {
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.surface.divider,
+    height: 56,
+    width: '100%',
+    justifyContent: 'space-around',
     alignItems: 'center',
+    paddingBottom: Platform.OS === 'ios' ? 12 : 0,
   },
-  signOutLinkText: {
-    color: COLORS.financial.expense,
-    fontSize: 14,
-    fontWeight: '700',
+  footerTab: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    flex: 1,
+  },
+  activeIndicator: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 6,
   },
 });
